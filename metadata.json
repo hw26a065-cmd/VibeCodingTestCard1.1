@@ -1,0 +1,6 @@
+{
+  "name": "Rogue-like Card Game",
+  "description": "A deckbuilding rogue-like card game featuring multiple classes, dungeon navigation, random events, and strategic tactical battles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
