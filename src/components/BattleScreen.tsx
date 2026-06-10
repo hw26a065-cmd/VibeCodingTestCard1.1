@@ -42,6 +42,7 @@ export default function BattleScreen({
   
   const [logs, setLogs] = useState<string[]>(['戦闘が開始された！']);
   const [damageIndicators, setDamageIndicators] = useState<{ id: number; text: string; isEnemy: boolean }[]>([]);
+  const [hoveredCardIdx, setHoveredCardIdx] = useState<number | null>(null);
   
   // Rewards selection states (At fight end)
   const [isWon, setIsWon] = useState<boolean>(false);
@@ -109,6 +110,7 @@ export default function BattleScreen({
   // Player Plays a Card
   const handlePlayCard = (card: Card, index: number) => {
     if (!isPlayerTurn || isWon) return;
+    setHoveredCardIdx(null);
     const cardCost = getCardCost(card);
     if (cardCost > energy) {
       addLog('コスト（エネルギー）が足りません！');
@@ -320,6 +322,7 @@ export default function BattleScreen({
   // Manual or Auto End Turn
   const handleEndTurn = () => {
     if (!isPlayerTurn || isWon) return;
+    setHoveredCardIdx(null);
 
     setIsPlayerTurn(false);
     addLog('あなたのターン終了。魔物の攻撃ターンです...');
@@ -715,6 +718,8 @@ export default function BattleScreen({
                     key={`${card.id}-${i}`}
                     whileHover={canAfford ? { y: -18, scale: 1.05 } : {}}
                     whileTap={canAfford ? { scale: 0.95 } : {}}
+                    onMouseEnter={() => setHoveredCardIdx(i)}
+                    onMouseLeave={() => setHoveredCardIdx(null)}
                     onClick={() => canAfford && handlePlayCard(card, i)}
                     className={`relative w-[130px] h-[170px] rounded-xl border p-3 flex flex-col justify-between select-none shadow-md transition-all ${
                       canAfford 
@@ -722,13 +727,88 @@ export default function BattleScreen({
                         : 'bg-slate-900/40 border-slate-900/60 text-slate-600 opacity-55 cursor-not-allowed'
                     }`}
                   >
+                    <AnimatePresence>
+                      {hoveredCardIdx === i && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 15, scale: 0.9 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: 15, scale: 0.9 }}
+                          transition={{ duration: 0.12, ease: 'easeOut' }}
+                          className="absolute bottom-[108%] left-1/2 -translate-x-1/2 mb-1.5 z-50 w-[210px] bg-slate-950/95 backdrop-blur-md border border-indigo-500 rounded-xl p-3.5 shadow-2xl shadow-indigo-950/85 pointer-events-none text-left"
+                        >
+                          <div className="flex justify-between items-start gap-1 pb-1 border-b border-slate-800 mb-2">
+                            <div>
+                              <h5 className="text-xs font-black text-slate-100 tracking-tight">{card.name}</h5>
+                              <span className="text-[8px] font-bold text-slate-500 uppercase tracking-wider font-mono">
+                                {card.type}
+                              </span>
+                            </div>
+                            <span className={`text-[7px] font-bold tracking-widest font-mono px-1.5 py-0.5 uppercase rounded-sm shrink-0 ${
+                              card.rarity === 'rare' ? 'text-amber-400 bg-amber-950/40 border border-amber-900/30' : 
+                              card.rarity === 'uncommon' ? 'text-cyan-400 bg-cyan-950/40 border border-cyan-900/30' : 'text-slate-400 bg-slate-800'
+                            }`}>
+                              {card.rarity}
+                            </span>
+                          </div>
+                          
+                          <div className="flex justify-between items-center text-[9px] mb-2 font-mono">
+                            <span className="text-slate-500">CONSUME COST:</span>
+                            <div className="flex items-center gap-1 font-bold">
+                              {card.id.includes('k_all_in') ? (
+                                <span className="text-cyan-400 font-extrabold text-[10px]">X (ALL)</span>
+                              ) : (
+                                <>
+                                  {getCardCost(card) !== card.cost ? (
+                                    <div className="flex items-center gap-1">
+                                      <span className="text-slate-500 line-through">{card.cost}</span>
+                                      <span className="text-[9px] text-slate-400 font-sans">→</span>
+                                      <span className={`text-[10px] font-black ${getCardCost(card) < card.cost ? 'text-blue-400' : 'text-rose-400'}`}>
+                                        {getCardCost(card)}
+                                      </span>
+                                    </div>
+                                  ) : (
+                                    <span className="text-slate-300">{card.cost}</span>
+                                  )}
+                                </>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="text-[9.5px] text-slate-300 leading-relaxed bg-slate-900/70 border border-slate-850 rounded p-2.5 font-medium whitespace-normal break-words shadow-inner">
+                            {card.description}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
                     {/* Card Cost Pill */}
                     <div className="flex justify-between items-center">
-                      <span className={`text-[10px] font-black font-mono border rounded px-1.5 py-0.5 ${
-                        canAfford ? 'bg-indigo-950 border-indigo-700 text-cyan-300' : 'bg-slate-950 border-slate-800 text-slate-600'
-                      }`}>
-                        {costDisplay}コ
-                      </span>
+                      {(() => {
+                        const originalCost = card.cost;
+                        const currentCost = getCardCost(card);
+                        const isAllIn = card.id.includes('k_all_in');
+                        
+                        let costColorClass = 'text-slate-400 border-slate-800 bg-slate-950';
+                        if (isPlayerTurn) {
+                          if (isAllIn) {
+                            costColorClass = 'text-cyan-400 border-indigo-700 bg-indigo-950';
+                          } else if (currentCost < originalCost) {
+                            costColorClass = 'text-blue-400 border-blue-500 bg-blue-950/85 font-black shadow-lg shadow-blue-500/10';
+                          } else if (currentCost > originalCost) {
+                            costColorClass = 'text-rose-400 border-rose-500 bg-rose-950/85 font-black shadow-lg shadow-rose-500/10';
+                          } else {
+                            costColorClass = 'text-slate-100 border-indigo-700 bg-indigo-950';
+                          }
+                        } else {
+                          costColorClass = 'text-slate-600 border-slate-850 bg-slate-900/40';
+                        }
+
+                        return (
+                          <span className={`text-[14px] md:text-base font-black font-mono border rounded-full w-7 h-7 flex items-center justify-center transition-all ${costColorClass}`}>
+                            {costDisplay}
+                          </span>
+                        );
+                      })()}
                       
                       <span className={`w-2.5 h-2.5 rounded-full ${
                         card.type === 'attack' ? 'bg-rose-500 shadow-md shadow-rose-500/20' : 
@@ -830,8 +910,8 @@ export default function BattleScreen({
                         }`}
                       >
                         <div className="flex justify-between items-center mb-1">
-                          <span className="text-[9px] font-black font-mono px-1 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-800">
-                            {card.id.includes('k_all_in') ? 'X' : card.cost}コ
+                          <span className="text-[11px] font-black font-mono w-5 h-5 flex items-center justify-center rounded-full bg-slate-900 text-slate-300 border border-slate-800">
+                            {card.id.includes('k_all_in') ? 'X' : card.cost}
                           </span>
                           <span className={`w-2 h-2 rounded-full ${card.type === 'attack' ? 'bg-red-500' : 'bg-blue-500'}`} />
                         </div>

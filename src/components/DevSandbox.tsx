@@ -197,7 +197,7 @@ export default function DevSandbox({ onBack, onLaunchBattle }: DevSandboxProps) 
                 >
                   <div className="flex items-center gap-2 overflow-hidden">
                     <span className="text-[10px] font-mono font-black text-amber-400 w-6 text-center select-none bg-slate-900 border border-slate-800 py-0.5 rounded">
-                      {card.id.includes('k_all_in') ? 'X' : card.cost}コ
+                      {card.id.includes('k_all_in') ? 'X' : card.cost}
                     </span>
                     <div className="truncate">
                       <div className="flex items-center gap-1.5">
@@ -276,7 +276,7 @@ export default function DevSandbox({ onBack, onLaunchBattle }: DevSandboxProps) 
                       #{index + 1}
                     </span>
                     <span className="text-[10px] font-mono font-bold text-slate-400 bg-slate-900/80 px-1 rounded">
-                      {card.id.includes('k_all_in') ? 'X' : card.cost}コ
+                      {card.id.includes('k_all_in') ? 'X' : card.cost}
                     </span>
                     <span className="text-xs font-bold text-slate-300 truncate group-hover:text-rose-400 transition-colors">
                       {card.name}
